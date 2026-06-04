@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>RP切片展示 | 自由工坊</title>
+    <!-- html2canvas 库：用于高质量长图导出 -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <!-- 加载开源字体：思源黑体 & 思源宋体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 全局布局：左右两列，美观留白 */
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 32px 24px 48px;
+            align-items: flex-start;
+            background: #eef2f6;
+            min-height: 100vh;
+        }
+
+        /* 左侧控制面板 */
+        .control-panel {
+            flex: 1.1;
+            min-width: 240px;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            padding: 24px 20px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e2e9f0;
+            position: sticky;
+            top: 24px;
+        }
+
+        /* 右侧内容区 (截图区域) - 增加左右留白，使板块不紧贴边框 */
+        .right-content {
+            flex: 2.4;
+            min-width: 280px;
+            background: transparent;
+            border-radius: 32px;
+            padding: 20px 16px 32px 16px;
+        }
+
+        /* 样式控件组 */
+        .style-group {
+            margin-bottom: 28px;
+        }
+        .style-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #2c5a74;
+            margin-bottom: 8px;
+            letter-spacing: 0.3px;
+        }
+        .style-select, .style-input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 32px;
+            border: 1px solid #dee6f0;
+            background: white;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .style-select:focus, .style-input:focus {
+            border-color: #8daac4;
+            box-shadow: 0 0 0 2px rgba(109, 142, 175, 0.2);
+        }
+        hr {
+            margin: 20px 0;
+            border: none;
+            border-top: 1px solid #eef2f8;
+        }
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .btn {
+            border: none;
+            padding: 12px;
+            border-radius: 48px;
+            font-weight: 510;
+            font-size: 0.9rem;
+            background: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+            text-align: center;
+            border: 1px solid #e2e9f2;
+            color: #1f405b;
+        }
+        .btn-primary {
+            background: #1f405b;
+            color: white;
+            border: none;
+        }
+        .btn-primary:active {
+            background: #123143;
+            transform: scale(0.97);
+        }
+        .btn-secondary {
+            background: #ffffff;
+            border: 1px solid #cfddee;
+        }
+
+        /* ========= 右侧样式 ========= */
+        .hero-title {
+            background: #ffffff;
+            border-radius: 32px;
+            padding: 24px 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02);
+            border: 1px solid #eef2f8;
+            text-align: center;
+        }
+        .hero-title h1 {
+            font-size: 1.9rem;
+            font-weight: 620;
+            letter-spacing: -0.2px;
+            color: #1f3b4c;
+            margin: 0;
+        }
+        /* RP倾向板块 */
+        .rp-tendency {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.02);
+            border: 1px solid #eef2f8;
+        }
+        .tendency-header {
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #1f3f54;
+            margin-bottom: 16px;
+        }
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            align-items: center;
+            min-height: 46px;
+        }
+        .tag-item {
+            background: #f0f3f9;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #2c4e6e;
+            cursor: grab;
+            transition: all 0.2s ease;
+            user-select: none;
+            border: 1px solid transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tag-item:active {
+            cursor: grabbing;
+        }
+        .tag-item.selected {
+            background: #1f405b;
+            color: white;
+            box-shadow: 0 2px 8px rgba(31, 64, 91, 0.2);
+        }
+        .tag-item.dragging {
+            opacity: 0.4;
+        }
+        /* 添加标签栏 — 导出长图时隐藏 */
+        .add-tag-area {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            border-top: 1px solid #eff2f8;
+            padding-top: 16px;
+            margin-top: 4px;
+        }
+        .add-tag-input {
+            flex: 1;
+            padding: 8px 14px;
+            border-radius: 40px;
+            border: 1px solid #dee6f0;
+            background: #ffffff;
+            font-size: 0.85rem;
+            font-family: inherit;
+            outline: none;
+        }
+        .small-btn {
+            background: #f0f4fa;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #2c5a74;
+            cursor: pointer;
+        }
+
+        /* 卡片样式 */
+        .cards-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            margin-top: 8px;
+        }
+        .rp-card {
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+            border: 1px solid #eef2f8;
+            overflow: hidden;
+            transition: box-shadow 0.2s;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 16px 20px 8px 20px;
+        }
+        .card-title {
+            font-size: 1.55rem;
+            font-weight: 620;
+            line-height: 1.3;
+            color: #1f3f54;
+            padding: 4px 0;
+            outline: none;
+            border-radius: 14px;
+            cursor: text;
+            flex: 1;
+            min-width: 100px;
+        }
+        .card-title[contenteditable="true"]:hover {
+            background-color: #f9fbfe;
+            padding-left: 8px;
+            margin-left: -8px;
+        }
+        .card-title:focus {
+            background-color: #f6fafe;
+            padding-left: 8px;
+            margin-left: -8px;
+            outline: 2px solid #bdd4e7;
+        }
+        .role-inline {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #fafcff;
+            padding: 4px 12px 4px 14px;
+            border-radius: 40px;
+            border: 1px solid #eef2f8;
+            flex-shrink: 0;
+        }
+        .role-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #2c5a74;
+        }
+        .role-input {
+            border: none;
+            background: transparent;
+            padding: 6px 0;
+            font-size: 0.85rem;
+            font-family: inherit;
+            color: #1f3b4c;
+            outline: none;
+            width: 110px;
+        }
+        .delete-card-btn {
+            background: #f1f4f9;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 34px;
+            height: 34px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6f7e91;
+            transition: 0.2s;
+        }
+        .delete-card-btn:hover {
+            background: #fee9e6;
+            color: #c2412c;
+        }
+        .card-body {
+            padding: 8px 20px 20px 20px;
+        }
+        .card-content {
+            font-size: 0.95rem;
+            line-height: 1.55;
+            color: #2b4052;
+            border-radius: 22px;
+            padding: 18px;
+            min-height: 130px;
+            white-space: pre-wrap;
+            border: 1px solid #eef2f8;
+            outline: none;
+            cursor: text;
+            transition: background 0.1s;
+        }
+        .card-content:focus {
+            border-color: #9bb7d2;
+            outline: 2px solid #d1e2f0;
+        }
+        /* 空内容时的占位符提示词 */
+        [contenteditable="true"]:empty:before {
+            content: "放入RP切片";
+            color: #a8bbc9;
+            font-weight: 400;
+        }
+
+        /* 响应式：手机变堆叠，同时保持留白 */
+        @media (max-width: 780px) {
+            .dashboard {
+                flex-direction: column;
+                padding: 20px 16px;
+                gap: 20px;
+            }
+            .control-panel {
+                position: static;
+                width: 100%;
+            }
+            .right-content {
+                width: 100%;
+                padding: 16px 12px 24px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <!-- 左侧控制面板：样式设置 + 操作按钮 -->
+    <div class="control-panel">
+        <h3 style="margin-bottom: 24px; font-weight: 620; color: #1f3b4c; font-size: 1.35rem;">修改展示卡样式</h3>
+        <div class="style-group">
+            <label>背景颜色</label>
+            <input type="color" id="bgColorPicker" value="#eef2f6" class="style-input" style="height: 42px;">
+        </div>
+        <div class="style-group">
+            <label>文字颜色</label>
+            <input type="color" id="textColorPicker" value="#1a2c3e" class="style-input" style="height: 42px;">
+        </div>
+        <div class="style-group">
+            <label>板块颜色 (卡片背景)</label>
+            <input type="color" id="cardBgPicker" value="#ffffff" class="style-input" style="height: 42px;">
+        </div>
+        <div class="style-group">
+            <label>字体样式</label>
+            <select id="fontFamilySelect" class="style-select">
+                <option value="system-ui, -apple-system, 'Segoe UI', Roboto">系统默认</option>
+                <option value="'Noto Sans SC', 'Source Han Sans', sans-serif">思源黑体 (Noto Sans SC)</option>
+                <option value="'Noto Serif SC', 'Source Han Serif', serif">思源宋体 (Noto Serif SC)</option>
+            </select>
+        </div>
+        <hr>
+        <div class="action-buttons">
+            <button id="addCustomBtnLeft" class="btn btn-primary">+ 新增自定义板块</button>
+            <button id="exportLongImgBtnLeft" class="btn btn-secondary">导出为长图</button>
+        </div>
+    </div>
+
+    <!-- 右侧内容区：将被导出为长图 -->
+    <div id="rightContent" class="right-content">
+        <div class="hero-title">
+            <h1>RP切片展示</h1>
+        </div>
+
+        <!-- RP倾向板块 -->
+        <div id="rpTendencyBlock" class="rp-tendency">
+            <div class="tendency-header">RP倾向</div>
+            <div id="tagsWrapper" class="tags-container"></div>
+            <div id="addTagArea" class="add-tag-area">
+                <input type="text" id="newTagInput" class="add-tag-input" placeholder="自定义标签（例如：轻RP，严肃叙事，挖掘角色）" maxlength="20">
+                <button id="addTagBtn" class="small-btn">+ 添加标签</button>
+            </div>
+        </div>
+
+        <!-- 卡片容器 -->
+        <div id="cardsContainer" class="cards-grid"></div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ---------- 全局变量 ----------
+        let tendencyTags = [];        // 初始无默认标签，完全由用户添加
+        let nextTagId = 1;
+        
+        // DOM 元素
+        const tagsContainer = document.getElementById('tagsWrapper');
+        const newTagInput = document.getElementById('newTagInput');
+        const addTagBtn = document.getElementById('addTagBtn');
+        const cardsContainer = document.getElementById('cardsContainer');
+        const addCustomLeft = document.getElementById('addCustomBtnLeft');
+        const exportLeft = document.getElementById('exportLongImgBtnLeft');
+        const rightContent = document.getElementById('rightContent');
+        
+        // 样式控件
+        const bgColorPicker = document.getElementById('bgColorPicker');
+        const textColorPicker = document.getElementById('textColorPicker');
+        const cardBgPicker = document.getElementById('cardBgPicker');
+        const fontFamilySelect = document.getElementById('fontFamilySelect');
+        
+        // ---------- 样式实时应用 (影响右侧及卡片，同时统一长文字背景) ----------
+        function applyStyles() {
+            const bgColor = bgColorPicker.value;
+            const textColor = textColorPicker.value;
+            const cardBg = cardBgPicker.value;
+            const fontFamily = fontFamilySelect.value;
+            rightContent.style.backgroundColor = bgColor;
+            rightContent.style.color = textColor;
+            const cards = document.querySelectorAll('.rp-card');
+            cards.forEach(card => {
+                card.style.backgroundColor = cardBg;
+                const contentDiv = card.querySelector('.card-content');
+                if (contentDiv) contentDiv.style.backgroundColor = cardBg;
+            });
+            const allTextElements = rightContent.querySelectorAll('.card-title, .card-content, .role-label, .role-input, .tendency-header, .hero-title h1');
+            allTextElements.forEach(el => {
+                el.style.color = textColor;
+            });
+            const hero = document.querySelector('.hero-title');
+            if(hero) hero.style.backgroundColor = cardBg;
+            const tendencyBlock = document.querySelector('.rp-tendency');
+            if(tendencyBlock) tendencyBlock.style.backgroundColor = cardBg;
+            rightContent.style.fontFamily = fontFamily;
+        }
+        
+        bgColorPicker.addEventListener('input', applyStyles);
+        textColorPicker.addEventListener('input', applyStyles);
+        cardBgPicker.addEventListener('input', applyStyles);
+        fontFamilySelect.addEventListener('change', applyStyles);
+        
+        function refreshCardStyles() {
+            const cardBg = cardBgPicker.value;
+            const textColor = textColorPicker.value;
+            const fontFamily = fontFamilySelect.value;
+            const cards = document.querySelectorAll('.rp-card');
+            cards.forEach(card => {
+                card.style.backgroundColor = cardBg;
+                const contentDiv = card.querySelector('.card-content');
+                if (contentDiv) contentDiv.style.backgroundColor = cardBg;
+                const titles = card.querySelectorAll('.card-title, .card-content, .role-label, .role-input');
+                titles.forEach(el => el.style.color = textColor);
+            });
+            rightContent.style.fontFamily = fontFamily;
+        }
+        
+        // ---------- 标签管理 (拖拽排序 + 长按删除) ----------
+        function renderTags() {
+            tagsContainer.innerHTML = '';
+            tendencyTags.forEach((tag, idx) => {
+                const tagSpan = document.createElement('span');
+                tagSpan.className = 'tag-item' + (tag.selected ? ' selected' : '');
+                tagSpan.setAttribute('data-id', tag.id);
+                tagSpan.setAttribute('draggable', 'true');
+                tagSpan.innerText = tag.text;
+                
+                tagSpan.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    toggleSelectTag(tag.id);
+                });
+                
+                tagSpan.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', tag.id);
+                    e.dataTransfer.effectAllowed = 'move';
+                    tagSpan.classList.add('dragging');
+                });
+                tagSpan.addEventListener('dragend', (e) => {
+                    tagSpan.classList.remove('dragging');
+                });
+                tagSpan.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                });
+                tagSpan.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const draggedId = parseInt(e.dataTransfer.getData('text/plain'));
+                    const targetId = tag.id;
+                    if (draggedId === targetId) return;
+                    const draggedIndex = tendencyTags.findIndex(t => t.id === draggedId);
+                    const targetIndex = tendencyTags.findIndex(t => t.id === targetId);
+                    if (draggedIndex !== -1 && targetIndex !== -1) {
+                        const [moved] = tendencyTags.splice(draggedIndex, 1);
+                        tendencyTags.splice(targetIndex, 0, moved);
+                        renderTags();
+                    }
+                });
+                
+                let pressTimer = null;
+                const startPress = (e) => {
+                    pressTimer = setTimeout(() => {
+                        if (confirm(`删除标签“${tag.text}”？`)) {
+                            deleteTagById(tag.id);
+                        }
+                        pressTimer = null;
+                    }, 500);
+                };
+                const cancelPress = () => {
+                    if (pressTimer) {
+                        clearTimeout(pressTimer);
+                        pressTimer = null;
+                    }
+                };
+                tagSpan.addEventListener('mousedown', startPress);
+                tagSpan.addEventListener('mouseup', cancelPress);
+                tagSpan.addEventListener('mouseleave', cancelPress);
+                tagSpan.addEventListener('touchstart', startPress, {passive: false});
+                tagSpan.addEventListener('touchend', cancelPress);
+                tagSpan.addEventListener('touchcancel', cancelPress);
+                
+                tagsContainer.appendChild(tagSpan);
+            });
+        }
+        
+        function toggleSelectTag(id) {
+            const tag = tendencyTags.find(t => t.id === id);
+            if (tag) {
+                tag.selected = !tag.selected;
+                renderTags();
+            }
+        }
+        
+        function deleteTagById(id) {
+            tendencyTags = tendencyTags.filter(t => t.id !== id);
+            renderTags();
+        }
+        
+        function addNewTag() {
+            let rawText = newTagInput.value.trim();
+            if (rawText === "") {
+                alert("请输入标签内容");
+                return;
+            }
+            if (tendencyTags.some(t => t.text === rawText)) {
+                alert("标签已存在");
+                return;
+            }
+            tendencyTags.push({
+                id: nextTagId++,
+                text: rawText,
+                selected: false
+            });
+            renderTags();
+            newTagInput.value = "";
+        }
+        
+        // ---------- 卡片管理 (板块内容全部清空，占位符提示“放入RP切片”) ----------
+        function generateId() { return 'card_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6); }
+        
+        function createCard(titleText, initRoleValue = '') {
+            const card = document.createElement('div');
+            card.className = 'rp-card';
+            card.setAttribute('data-card-id', generateId());
+            const cardHeader = document.createElement('div');
+            cardHeader.className = 'card-header';
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'card-title';
+            titleDiv.setAttribute('contenteditable', 'true');
+            titleDiv.innerText = titleText;
+            titleDiv.addEventListener('blur', function() { if (titleDiv.innerText.trim() === '') titleDiv.innerText = '未命名'; });
+            
+            const roleWrapper = document.createElement('div');
+            roleWrapper.className = 'role-inline';
+            const roleLabel = document.createElement('span');
+            roleLabel.className = 'role-label';
+            roleLabel.innerText = '扮演角色：';   // 加冒号
+            const roleInput = document.createElement('input');
+            roleInput.type = 'text';
+            roleInput.className = 'role-input';
+            roleInput.placeholder = '填写角色';
+            roleInput.value = initRoleValue;
+            roleWrapper.appendChild(roleLabel);
+            roleWrapper.appendChild(roleInput);
+            
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete-card-btn';
+            delBtn.innerText = '×';
+            delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                card.style.transition = 'opacity 0.2s';
+                card.style.opacity = '0';
+                setTimeout(() => { if(card.parentNode) card.remove(); refreshCardStyles(); }, 150);
+            });
+            cardHeader.appendChild(titleDiv);
+            cardHeader.appendChild(roleWrapper);
+            cardHeader.appendChild(delBtn);
+            
+            const cardBody = document.createElement('div');
+            cardBody.className = 'card-body';
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'card-content';
+            contentDiv.setAttribute('contenteditable', 'true');
+            // 初始内容为空字符串
+            contentDiv.innerText = '';
+            contentDiv.addEventListener('blur', function() {
+                // 如果内容为空，保持空（CSS伪类会显示“放入RP切片”）
+                if (contentDiv.innerText.trim() === '') {
+                    contentDiv.innerText = '';
+                }
+            });
+            cardBody.appendChild(contentDiv);
+            card.appendChild(cardHeader);
+            card.appendChild(cardBody);
+            return card;
+        }
+        
+        function appendCard(title, roleValue = '') {
+            const newCard = createCard(title, roleValue);
+            cardsContainer.appendChild(newCard);
+            refreshCardStyles();
+            newCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return newCard;
+        }
+        
+        // 默认四个板块：调查、交涉、贴贴、演出，内容为空
+        const defaultBlocks = [
+            { title: "调查", role: "" },
+            { title: "交涉", role: "" },
+            { title: "贴贴", role: "" },
+            { title: "演出", role: "" }
+        ];
+        
+        function resetToDefaultCards() {
+            while (cardsContainer.firstChild) cardsContainer.removeChild(cardsContainer.firstChild);
+            defaultBlocks.forEach(block => appendCard(block.title, block.role));
+            refreshCardStyles();
+        }
+        
+        function addCustomBlock() {
+            appendCard("新章节", "");
+        }
+        
+        // ---------- 导出长图 ----------
+        async function exportAsLongImage() {
+            const exportElement = document.getElementById('rightContent');
+            if (!exportElement) return;
+            
+            const addTagArea = document.getElementById('addTagArea');
+            let addTagAreaDisplay = '';
+            if (addTagArea) {
+                addTagAreaDisplay = addTagArea.style.display;
+                addTagArea.style.display = 'none';
+            }
+            
+            const allTags = document.querySelectorAll('#tagsWrapper .tag-item');
+            const hiddenTags = [];
+            allTags.forEach(tag => {
+                if (!tag.classList.contains('selected')) {
+                    hiddenTags.push(tag);
+                    tag.style.display = 'none';
+                }
+            });
+            
+            const toast = document.createElement('div');
+            toast.innerText = '生成长图中...';
+            toast.style.position = 'fixed';
+            toast.style.bottom = '30px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translateX(-50%)';
+            toast.style.backgroundColor = '#1a2e3fb3';
+            toast.style.backdropFilter = 'blur(12px)';
+            toast.style.color = 'white';
+            toast.style.padding = '8px 20px';
+            toast.style.borderRadius = '50px';
+            toast.style.zIndex = '9999';
+            document.body.appendChild(toast);
+            
+            try {
+                const originalOverflow = exportElement.style.overflow;
+                exportElement.style.overflow = 'visible';
+                const canvas = await html2canvas(exportElement, {
+                    scale: Math.min(window.devicePixelRatio * 2, 3),
+                    backgroundColor: bgColorPicker.value,
+                    logging: false,
+                    windowWidth: exportElement.scrollWidth,
+                    windowHeight: exportElement.scrollHeight
+                });
+                exportElement.style.overflow = originalOverflow;
+                const link = document.createElement('a');
+                const timestamp = new Date().toISOString().slice(0,19).replace(/:/g, '-');
+                link.download = `RP切片展示_${timestamp}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                toast.innerText = '导出成功';
+                setTimeout(() => toast.remove(), 1500);
+            } catch (err) {
+                console.error(err);
+                toast.innerText = '导出失败';
+                setTimeout(() => toast.remove(), 1800);
+            } finally {
+                if (addTagArea) addTagArea.style.display = addTagAreaDisplay;
+                hiddenTags.forEach(tag => tag.style.display = '');
+            }
+        }
+        
+        // ---------- 卡片空状态保护 ----------
+        const observer = new MutationObserver(() => {
+            if (cardsContainer.children.length === 0) {
+                const placeholder = createCard("灵感切片", "");
+                cardsContainer.appendChild(placeholder);
+                refreshCardStyles();
+            }
+        });
+        observer.observe(cardsContainer, { childList: true });
+        
+        // ---------- 事件绑定 & 初始化 ----------
+        addCustomLeft.addEventListener('click', addCustomBlock);
+        exportLeft.addEventListener('click', exportAsLongImage);
+        addTagBtn.addEventListener('click', addNewTag);
+        newTagInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') addNewTag(); });
+        
+        renderTags();    // 空标签列表
+        resetToDefaultCards();
+        applyStyles();
+        
+        const styleObserver = new MutationObserver(() => refreshCardStyles());
+        styleObserver.observe(cardsContainer, { childList: true, subtree: true });
+    })();
+</script>
+</body>
+</html>
